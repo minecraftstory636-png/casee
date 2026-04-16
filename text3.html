@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>متجر معدات الغابات</title>
+
+<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
+
+<style>
+body{
+    margin:0;
+    font-family:'Segoe UI',sans-serif;
+    background:#eef1f4;
+    user-select:none;
+}
+
+/* Header */
+.header{
+    background:linear-gradient(135deg,#1f3d2f,#2e5f4a);
+    color:white;
+    text-align:center;
+    padding:18px;
+    font-size:22px;
+    font-weight:bold;
+}
+
+/* Grid */
+.container{
+    display:grid;
+    grid-template-columns:repeat(2,1fr);
+    gap:14px;
+    padding:14px;
+}
+
+/* Card */
+.card{
+    background:white;
+    border-radius:16px;
+    padding:12px;
+    box-shadow:0 4px 12px rgba(0,0,0,.08);
+    transition:.2s;
+}
+.card:hover{
+    transform:translateY(-3px);
+}
+
+/* Text */
+.name{
+    font-size:14px;
+    font-weight:bold;
+    margin-bottom:4px;
+}
+.price{
+    color:#1a7f37;
+    font-size:13px;
+    margin-bottom:10px;
+}
+
+/* Barcode box */
+.barcode-box{
+    background:#fafafa;
+    border-radius:10px;
+    padding:6px;
+    text-align:center;
+}
+
+/* Barcode number */
+.barcode-number{
+    font-size:12px;
+    font-weight:bold;
+    margin-top:4px;
+    letter-spacing:1px;
+    color:#333;
+}
+
+/* Modal */
+.overlay{
+    position:fixed; inset:0;
+    background:rgba(0,0,0,.55);
+    display:none;
+}
+
+.modal{
+    position:fixed;
+    bottom:0; left:0; right:0;
+    background:white;
+    border-radius:22px 22px 0 0;
+    padding:22px;
+    display:none;
+    animation:slideUp .3s ease;
+}
+
+@keyframes slideUp{
+    from{transform:translateY(100%);}
+    to{transform:translateY(0);}
+}
+
+button{
+    width:100%;
+    padding:12px;
+    border:none;
+    border-radius:12px;
+    background:#1f3d2f;
+    color:white;
+    font-size:15px;
+    margin-top:10px;
+}
+</style>
+</head>
+
+<body oncontextmenu="return false">
+
+<div class="header">🌲 متجر معدات الغابات</div>
+<div class="container" id="container"></div>
+
+<div class="overlay" id="overlay"></div>
+<div class="modal" id="modal"></div>
+
+<script>
+
+// منع النسخ
+document.addEventListener("copy", e=>e.preventDefault());
+document.addEventListener("cut", e=>e.preventDefault());
+document.addEventListener("keydown", e=>{
+    if(e.ctrlKey && ['c','u','x','s','a'].includes(e.key.toLowerCase())){
+        e.preventDefault();
+    }
+});
+
+// خوارزمية الباركود
+function generateNumber(i){
+    let base=[63,19,62,85,22,85];
+    let result="";
+    for(let j=0;j<base.length;j++){
+        let step=(j%2===0)?2:1;
+        let val=(base[j]+i*step)%100;
+        result+=val.toString().padStart(2,'0');
+    }
+    return result.substring(0,12);
+}
+
+// موديل عشوائي منطقي
+function generateModel(){
+    const letters=["X","Pro","MK","V","Ultra","Z","G","T"];
+    let type=Math.floor(Math.random()*3);
+
+    if(type===0){
+        return letters[Math.floor(Math.random()*letters.length)] + (Math.floor(Math.random()*900)+100);
+    }else if(type===1){
+        return letters[Math.floor(Math.random()*letters.length)] + "-" + (Math.floor(Math.random()*20)+1);
+    }else{
+        return letters[Math.floor(Math.random()*letters.length)] + " " + (Math.floor(Math.random()*10)+1);
+    }
+}
+
+// المنتجات
+const baseProducts = [
+"منشار STIHL MS 170",
+"منشار Husqvarna 120 Mark II",
+"منشار Makita كهربائي",
+"منشار Black+Decker",
+"فأس Husqvarna Camping Axe",
+"فأس Fiskars X7",
+"فأس Estwing Sportsman",
+"سكين Victorinox Swiss Army",
+"سكين Gerber Bear Grylls",
+"سكين Buck Folding Knife",
+"سكين Morakniv Companion",
+"حبل تسلق Petzl 20m",
+"حبل إنقاذ صناعي 30m",
+"حبل نايلون ثقيل",
+"خيمة Coleman 2 شخص",
+"خيمة Quechua 4 أشخاص",
+"خيمة Naturehike",
+"حقيبة ظهر North Face",
+"حقيبة Deuter Aircontact",
+"حقيبة Osprey Trekking",
+"كشاف LED Energizer",
+"مصباح رأس Black Diamond",
+"مصباح تخييم USB",
+"عدة إشعال نار Flint Kit",
+"عدة إشعال Magnesium Firestarter",
+"نظارات حماية 3M",
+"نظارات Bollé Safety",
+"قفازات Mechanix Wear",
+"قفازات جلد صناعي",
+"خوذة أمان Husqvarna",
+"خوذة تسلق Petzl",
+"حقيبة إسعافات أولية Johnson",
+"حقيبة إسعافات Adventure Kit",
+"قارورة Stanley حرارية",
+"قارورة CamelBak",
+"جهاز GPS Garmin eTrex",
+"جهاز GPS Garmin 64s",
+"بوصلة Silva Ranger",
+"بوصلة Brunton",
+"منشار يدوي Bahco",
+"منشار يدوي قابل للطي",
+"جاكيت Columbia مقاوم المطر",
+"جاكيت The North Face",
+"سروال Fjallraven Trekking",
+"سروال مقاوم للماء",
+"جوارب Smartwool",
+"جوارب صوف ثقيلة",
+"فلتر مياه LifeStraw",
+"فلتر Sawyer Mini",
+"موقد Jetboil Flash",
+"موقد MSR PocketRocket",
+"كاميرا Browning Trail",
+"كاميرا Bushnell مراقبة",
+"جهاز اتصال Motorola T600",
+"جهاز اتصال Baofeng",
+"منظار Bushnell Night Vision",
+"منظار Yukon",
+"مطرقة Estwing",
+"مطرقة Stanley",
+"حبل تثبيت خيمة",
+"أوتاد خيمة معدنية",
+"عدة Gerber متعددة",
+"عدة Leatherman Wave",
+"صندوق أدوات Stanley",
+"صندوق أدوات بلاستيكي",
+"عدة شحذ Lansky",
+"حجر شحذ احترافي",
+"غطاء مطر للحقيبة",
+"غطاء تخييم مقاوم للماء",
+"مقياس حرارة رقمي",
+"مقياس رطوبة",
+"جهاز إنذار للحيوانات",
+"أداة حفر Fiskars",
+"مجرفة صغيرة",
+"عدة إصلاح خيام",
+"مروحة تخييم USB",
+"كرسي تخييم Coleman",
+"طاولة تخييم قابلة للطي",
+"حقيبة تبريد Arctic Zone"
+];
+
+// إنشاء المنتجات
+let products=[];
+for(let i=0;i<999;i++){
+    products.push({
+        name: baseProducts[i%baseProducts.length]+" "+generateModel(),
+        price:(25+(i%150)).toFixed(2)
+    });
+}
+
+// الحذاء
+const SHOE_POSITION = 500;
+products.splice(SHOE_POSITION,0,{
+    name:"حذاء غابات مقاس 45 مقاوم للماء",
+    price:"89.99"
+});
+
+let index=0;
+const container=document.getElementById("container");
+
+// عرض التفاصيل
+function showDetails(product,code){
+    modal.innerHTML=`
+        <h3>${product.name}</h3>
+        <p><b>الباركود:</b> ${code}</p>
+        <p>💲 السعر: $${product.price}</p>
+        <p>معدات احترافية للغابات والتخييم.</p>
+        <button onclick="closeModal()">إغلاق</button>
+    `;
+    modal.style.display="block";
+    overlay.style.display="block";
+}
+
+function closeModal(){
+    modal.style.display="none";
+    overlay.style.display="none";
+}
+
+// تحميل تدريجي
+function loadMore(){
+    for(let i=0;i<20;i++){
+        if(index>=products.length) return;
+
+        let product=products[index];
+        let code=generateNumber(index+1);
+
+        let card=document.createElement("div");
+        card.className="card";
+
+        card.innerHTML=`
+            <div class="name">${product.name}</div>
+            <div class="price">$${product.price}</div>
+        `;
+
+        let box=document.createElement("div");
+        box.className="barcode-box";
+
+        let svg=document.createElement("svg");
+        JsBarcode(svg, code, {
+            displayValue:false,
+            height:45,
+            margin:0
+        });
+
+        svg.style.cursor="pointer";
+        svg.onclick=()=>showDetails(product,code);
+
+        let num=document.createElement("div");
+        num.className="barcode-number";
+        num.textContent=code;
+
+        box.appendChild(svg);
+        box.appendChild(num);
+        card.appendChild(box);
+
+        container.appendChild(card);
+        index++;
+    }
+}
+
+loadMore();
+
+window.addEventListener("scroll",()=>{
+    if(window.innerHeight + window.scrollY >= document.body.offsetHeight-100){
+        loadMore();
+    }
+});
+
+</script>
+
+</body>
+</html>
